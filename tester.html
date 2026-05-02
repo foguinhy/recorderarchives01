@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>TechRecording | Salluz Tech Pro</title>
+    <!-- Bibliotecas Necessárias -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/RecordRTC/5.6.2/RecordRTC.js"></script>
+    <style>
+        :root { 
+            --primary: #00d4ff; --bg: #0d1117; --text: #ffffff; 
+            --glass: rgba(13, 17, 23, 0.9); --border: rgba(0, 212, 255, 0.3);
+        }
+
+        body { 
+            margin: 0; background: var(--bg); color: var(--text); 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            overflow: hidden; height: 100vh; display: flex; flex-direction: column;
+        }
+
+        /* --- POPUP DE ENTRADA --- */
+        #popup-alert {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(12px); 
+            display: flex; align-items: center; justify-content: center; z-index: 10000;
+        }
+        .alert-card {
+            background: linear-gradient(145deg, #1c2128, #0d1117); padding: 40px; 
+            border-radius: 28px; border: 1px solid var(--border); max-width: 400px; 
+            text-align: center; box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+            animation: bounceIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes bounceIn { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* --- DOCK DE FERRAMENTAS --- */
+        #floating-dock {
+            position: fixed; top: 20px; right: 20px; background: var(--glass); 
+            padding: 15px; border-radius: 20px; display: flex; flex-direction: column; gap: 15px;
+            z-index: 9999; border: 1.5px solid var(--primary); cursor: move;
+        }
+        .btn-tool { font-size: 1.8rem; background: none; border: none; cursor: pointer; color: white; transition: 0.3s; }
+        .btn-tool:hover { transform: scale(1.2); color: var(--primary); }
+
+        /* --- LOUSA --- */
+        #whiteboard {
+            position: fixed; top: 100px; left: 100px; width: 350px; background: #fff; 
+            border-radius: 15px; display: none; z-index: 9000; overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .wb-header { background: #161b22; color: var(--primary); padding: 10px; cursor: move; display: flex; justify-content: space-between; font-weight: bold; }
+
+        /* --- WEBCAM CIRCULAR --- */
+        #webcam-container {
+            position: fixed; bottom: 120px; left: 30px; width: 180px; height: 180px;
+            border-radius: 50%; border: 3px solid var(--primary); overflow: hidden; 
+            display: none; z-index: 8000; cursor: move; background: #000;
+        }
+
+        /* --- RODAPÉ DE FEEDBACK --- */
+        #footer-feedback {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 90px;
+            background: var(--glass); border-top: 1px solid var(--border);
+            padding: 10px 25px; box-sizing: border-box; backdrop-filter: blur(15px); 
+            z-index: 9500; display: flex; align-items: center; justify-content: space-between; gap: 15px;
+        }
+        .f-col { display: flex; flex-direction: column; gap: 4px; }
+        .f-label { font-size: 10px; font-weight: bold; color: var(--primary); text-transform: uppercase; }
+        
+        #user-name { background: rgba(0,0,0,0.5); border: 1px solid var(--border); border-radius: 5px; color: #fff; padding: 6px; width: 130px; }
+        #main-comments { flex-grow: 1; height: 45px; background: rgba(0,0,0,0.5); border: 1px solid var(--border); border-radius: 5px; color: #fff; padding: 8px; resize: none; font-size: 12px; }
+
+        .stars { display: flex; gap: 4px; color: #444; cursor: pointer; font-size: 18px; }
+        .star.active { color: #ffca08; }
+
+        .option-btn { background: rgba(255,255,255,0.05); border: 1px solid #444; color: #ccc; padding: 3px 7px; border-radius: 4px; cursor: pointer; font-size: 10px; }
+        .option-btn.selected { background: var(--primary); color: #0d1117; font-weight: bold; }
+
+        .btn-send { background: var(--primary); color: #0d1117; border: none; padding: 0 20px; border-radius: 6px; font-weight: bold; cursor: pointer; height: 45px; }
+
+        /* --- CANVAS --- */
+        canvas#drawing-canvas { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 5000; }
+        .drawing-active #drawing-canvas { pointer-events: auto; cursor: crosshair; }
+
+        .hero { flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 100px; }
+    </style>
+</head>
+<body>
+
+    <div id="popup-alert">
+        <div class="alert-card">
+            <div style="font-size: 50px;">🚀</div>
+            <h2>Salluz Tech</h2>
+            <p>Protótipo <b>TechRecording</b> para o Uniaraxá. Libere os Pop-ups para o controle remoto.</p>
+            <button class="btn-send" style="height: 50px;" onclick="fecharAlerta()">ATIVAR SISTEMA</button>
+        </div>
+    </div>
+
+    <canvas id="drawing-canvas"></canvas>
+
+    <div id="floating-dock">
+        <button class="btn-tool" onclick="abrirControleExterno()" title="Remoto">🚀</button>
+        <button class="btn-tool" onclick="toggleCam()" title="Webcam">👤</button>
+        <button class="btn-tool" onclick="togglePen()" title="Desenhar">🎨</button>
+        <button class="btn-tool" onclick="toggleWB()" title="Lousa">📋</button>
+        <button class="btn-tool" onclick="clearCanvas()" title="Limpar">🗑️</button>
+        <hr style="border: 0.5px solid #333; width: 100%;">
+        <button class="btn-tool" onclick="startRec()" id="recBtn">🔴</button>
+        <button class="btn-tool" onclick="stopRec()" id="stopBtn" style="display:none; color:#ff4d4d;">⏹️</button>
+    </div>
+
+    <div id="whiteboard">
+        <div class="wb-header"><span>LOUSA RÁPIDA</span> <button onclick="toggleWB()" style="color:red; background:none; border:none; cursor:pointer;">X</button></div>
+        <textarea style="width:100%; height:180px; border:none; padding:15px; outline:none; font-size:16px;"></textarea>
+    </div>
+
+    <div id="webcam-container"><video id="webcam" autoplay playsinline style="width:100%; height:100%; object-fit:cover; transform:scaleX(-1);"></video></div>
+
+    <div class="hero">
+        <h1 style="font-size: 4rem; margin:0;">TechRecording</h1>
+        <p style="color:var(--primary); font-size: 1.2rem;">Inovação em Sistemas de Informação | UNIARAXÁ 2026</p>
+    </div>
+
+    <footer id="footer-feedback">
+        <div class="f-col">
+            <span class="f-label">Seu Nome:</span>
+            <input type="text" id="user-name" placeholder="Ex: José Augusto">
+        </div>
+        <div class="f-col">
+            <span class="f-label">Nota:</span>
+            <div class="stars" id="star-rating">
+                <span class="star" data-value="1">★</span><span class="star" data-value="2">★</span><span class="star" data-value="3">★</span><span class="star" data-value="4">★</span><span class="star" data-value="5">★</span>
+            </div>
+        </div>
+        <div class="f-col">
+            <span class="f-label">O que melhorar?</span>
+            <div style="display:flex; gap:5px;">
+                <div class="option-btn" onclick="this.classList.toggle('selected')">Interface</div>
+                <div class="option-btn" onclick="this.classList.toggle('selected')">Áudio</div>
+                <div class="option-btn" onclick="this.classList.toggle('selected')">Funções</div>
+            </div>
+        </div>
+        <textarea id="main-comments" placeholder="Deixe seu feedback aqui..."></textarea>
+        <button class="btn-send" onclick="salvarFeedback()">ENVIAR</button>
+    </footer>
+
+<script>
+    let recorder, stream, currentRating = 0, isDrawing = false;
+    const canvas = document.getElementById('drawing-canvas');
+    const ctx = canvas.getContext('2d');
+
+    // Fechar Alerta
+    function fecharAlerta() {
+        const p = document.getElementById('popup-alert');
+        p.style.opacity = '0';
+        setTimeout(() => p.style.display = 'none', 500);
+    }
+
+    // Drag and Drop (Mover janelas)
+    function makeDraggable(el) {
+        let p1 = 0, p2 = 0, p3 = 0, p4 = 0;
+        el.onmousedown = (e) => {
+            if (["BUTTON", "TEXTAREA", "INPUT"].includes(e.target.tagName)) return;
+            p3 = e.clientX; p4 = e.clientY;
+            document.onmouseup = () => { document.onmouseup = null; document.onmousemove = null; };
+            document.onmousemove = (e) => {
+                p1 = p3 - e.clientX; p2 = p4 - e.clientY; p3 = e.clientX; p4 = e.clientY;
+                el.style.top = (el.offsetTop - p2) + "px"; el.style.left = (el.offsetLeft - p1) + "px";
+            };
+        };
+    }
+    makeDraggable(document.getElementById("floating-dock"));
+    makeDraggable(document.getElementById("whiteboard"));
+    makeDraggable(document.getElementById("webcam-container"));
+
+    // Funções de Interface
+    function toggleWB() { const w = document.getElementById('whiteboard'); w.style.display = w.style.display === 'block' ? 'none' : 'block'; }
+    function togglePen() { document.body.classList.toggle('drawing-active'); }
+    function toggleCam() {
+        const c = document.getElementById('webcam-container');
+        if (c.style.display === 'none' || !c.style.display) {
+            navigator.mediaDevices.getUserMedia({ video: true }).then(s => {
+                document.getElementById('webcam').srcObject = s; c.style.display = 'block';
+            });
+        } else { c.style.display = 'none'; }
+    }
+
+    // Canvas (Desenho)
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.onresize = resize; resize();
+    canvas.onmousedown = (e) => { if(document.body.classList.contains('drawing-active')) { isDrawing = true; ctx.beginPath(); ctx.moveTo(e.clientX, e.clientY); } };
+    canvas.onmousemove = (e) => {
+        if (!isDrawing) return;
+        ctx.lineTo(e.clientX, e.clientY); ctx.strokeStyle = "#00d4ff"; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke();
+    };
+    canvas.onmouseup = () => isDrawing = false;
+    function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+    // Gravação
+    async function startRec() {
+        try {
+            stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+            recorder = new RecordRTC(stream, { type: 'video' });
+            recorder.startRecording();
+            document.getElementById('recBtn').style.display = 'none';
+            document.getElementById('stopBtn').style.display = 'block';
+        } catch(e) { alert("Gravação cancelada."); }
+    }
+    function stopRec() {
+        recorder.stopRecording(() => {
+            invokeSaveAsDialog(recorder.getBlob(), "aula_salluz.mp4");
+            location.reload();
+        });
+    }
+
+    // Feedback
+    document.querySelectorAll('.star').forEach(s => {
+        s.onclick = function() {
+            currentRating = this.dataset.value;
+            document.querySelectorAll('.star').forEach(x => x.classList.toggle('active', x.dataset.value <= currentRating));
+        }
+    });
+
+    function salvarFeedback() {
+        const nome = document.getElementById('user-name').value;
+        if(!nome || currentRating === 0) return alert("Preencha seu nome e a nota!");
+        
+        const data = {
+            usuario: nome, nota: currentRating,
+            comentario: document.getElementById('main-comments').value,
+            melhorias: Array.from(document.querySelectorAll('.option-btn.selected')).map(o => o.innerText)
+        };
+        
+        let feedbacks = JSON.parse(localStorage.getItem('techFeedbacks') || "[]");
+        feedbacks.push(data);
+        localStorage.setItem('techFeedbacks', JSON.stringify(feedbacks));
+        
+        alert(`Obrigado, ${nome}! Seu feedback foi salvo no sistema.`);
+        location.reload();
+    }
+
+    function abrirControleExterno() {
+        const win = window.open("", "Remote", "width=300,height=300");
+        win.document.body.innerHTML = `<div style="background:#0d1117;color:#00d4ff;padding:20px;text-align:center;font-family:sans-serif;">
+            <h3>SALLUZ REMOTE</h3>
+            <button onclick="window.opener.startRec()" style="width:100%;padding:15px;background:red;color:white;border:none;font-weight:bold;cursor:pointer;">🔴 GRAVAR</button>
+            <button onclick="window.opener.togglePen()" style="width:100%;margin-top:10px;padding:10px;">🎨 CANETA</button>
+        </div>`;
+    }
+</script>
+</body>
+</html>

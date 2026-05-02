@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>TechRecording - O gravador gratuito para você!</title>
+    <style>
+        /* Estilização da Interface TechRecording */
+#toolbar {
+    display: flex;
+    align-items: center;
+    background: rgba(13, 17, 23, 0.85); /* Efeito translúcido */
+    backdrop-filter: blur(10px);
+    padding: 12px 20px;
+    border-radius: 24px;
+    border: 1px solid rgba(0, 212, 255, 0.3);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    transition: all 0.4s ease;
+}
+
+/* Efeito de Hover nos botões de controle */
+.btn {
+    position: relative;
+    overflow: hidden;
+}
+
+.btn::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: width 0.3s, height 0.3s;
+}
+
+.btn:active::after {
+    width: 100px;
+    height: 100px;
+}
+
+/* Lousa e Anotações */
+#whiteboard {
+    border: 1px solid var(--primary);
+    background: #ffffff;
+    transition: transform 0.3s ease;
+}
+
+#whiteboard:hover {
+    transform: scale(1.02);
+}
+        :root {
+            --primary: #00d4ff; /* Azul Tech */
+            --bg-panel: #0d1117;
+            --accent: #ff3e3e; /* Vermelho Gravação */
+            --tool-bg: #161b22;
+            --text: #c9d1d9;
+        }
+
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            font-family: 'Segoe UI', Roboto, sans-serif; 
+            background: transparent; 
+            color: var(--text);
+        }
+
+        /* Branding e Domínio no Topo */
+        #brand-header {
+            position: fixed; top: 10px; left: 20px;
+            font-size: 14px; color: var(--primary);
+            font-weight: bold; letter-spacing: 1px;
+            z-index: 1002; background: rgba(13, 17, 23, 0.8);
+            padding: 5px 15px; border-radius: 20px;
+            border: 1px solid var(--primary);
+        }
+
+        /* Barra de Ferramentas Estilo Dock */
+        #toolbar {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: var(--bg-panel); padding: 15px 30px;
+            border-radius: 60px; display: flex; align-items: center; gap: 18px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.8); z-index: 1001; 
+            border: 1px solid #30363d;
+        }
+
+        .btn {
+            width: 45px; height: 45px; border-radius: 50%; border: none;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            font-size: 1.3rem; background: var(--tool-bg); color: white;
+        }
+
+        .btn:hover { transform: scale(1.2) translateY(-5px); filter: brightness(1.3); }
+        
+        #startBtn { background: var(--primary); color: #0d1117; }
+        #stopBtn { background: var(--accent); display: none; animation: pulse 1.2s infinite; }
+
+        /* Paleta de Cores Tech */
+        .colors { display: flex; gap: 8px; border-left: 1px solid #30363d; padding-left: 18px; }
+        .color-dot { width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: 0.2s; }
+        .color-dot.active { border-color: white; transform: scale(1.3); }
+
+        /* Lousa Flutuante (Whiteboard) */
+        #whiteboard {
+            position: fixed; top: 80px; right: 30px; width: 320px; height: 220px;
+            background: #ffffff; border-radius: 15px; display: none;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5); z-index: 1000; overflow: hidden;
+            resize: both; border: 5px solid var(--tool-bg);
+        }
+        .board-header { 
+            background: var(--tool-bg); color: var(--primary); 
+            padding: 8px 15px; cursor: move; font-size: 12px; 
+            display: flex; justify-content: space-between; font-weight: bold;
+        }
+
+        /* Canvas de Desenho */
+        #drawingCanvas { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 999; }
+        .drawing-active #drawingCanvas { pointer-events: auto; cursor: crosshair; }
+
+        @keyframes pulse { 
+            0% { box-shadow: 0 0 0 0 rgba(255, 62, 62, 0.7); } 
+            70% { box-shadow: 0 0 0 15px rgba(255, 62, 62, 0); } 
+            100% { box-shadow: 0 0 0 0 rgba(255, 62, 62, 0); } 
+        }
+    </style>
+</head>
+<body>
+
+<div id="brand-header">TECHRECORDING.COM.BR</div>
+
+<canvas id="drawingCanvas"></canvas>
+
+<!-- Barra Principal TechRecording -->
+<div id="toolbar">
+    <button class="btn" id="startBtn" title="Start Recording">▶</button>
+    <button class="btn" id="stopBtn" title="Stop & Save">■</button>
+    <button class="btn" id="penBtn" title="Toggle Pen">✎</button>
+    <button class="btn" id="boardBtn" title="Open Whiteboard">📋</button>
+    
+    <div class="colors">
+        <div class="color-dot active" style="background: #00d4ff;" data-color="#00d4ff"></div>
+        <div class="color-dot" style="background: #ff3e3e;" data-color="#ff3e3e"></div>
+        <div class="color-dot" style="background: #39ff14;" data-color="#39ff14"></div>
+        <div class="color-dot" style="background: #ffffff;" data-color="#ffffff"></div>
+    </div>
+    
+    <button class="btn" id="clearBtn" title="Clear Screen" style="margin-left:10px; background:#30363d;">✖</button>
+</div>
+
+<!-- Lousa de Anotações -->
+<div id="whiteboard">
+    <div class="board-header"><span>TECHRECORDING NOTES</span><span id="closeBoard" style="cursor:pointer">X</span></div>
+    <textarea placeholder="Faça suas anotações aqui..." style="width:100%; height:calc(100% - 35px); border:none; padding:12px; outline:none; font-family: 'Segoe UI', sans-serif; font-size: 14px; background: #f8f9fa; color: #333;"></textarea>
+</div>
+
+<script>
+    let mediaRecorder;
+    let recordedChunks = [];
+    let currentColor = '#00d4ff';
+    let penActive = false;
+    let isDrawing = false;
+
+    const canvas = document.getElementById('drawingCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    window.onresize = resize;
+    resize();
+
+    // Lógica da Caneta
+    document.getElementById('penBtn').onclick = function() {
+        penActive = !penActive;
+        document.body.classList.toggle('drawing-active');
+        this.style.background = penActive ? '#00d4ff' : '#161b22';
+        this.style.color = penActive ? '#0d1117' : '#fff';
+    };
+
+    // Paleta de Cores
+    document.querySelectorAll('.color-dot').forEach(dot => {
+        dot.onclick = () => {
+            document.querySelector('.color-dot.active').classList.remove('active');
+            dot.classList.add('active');
+            currentColor = dot.dataset.color;
+        };
+    });
+
+    // Lousa (Whiteboard)
+    document.getElementById('boardBtn').onclick = () => {
+        const board = document.getElementById('whiteboard');
+        board.style.display = board.style.display === 'none' ? 'block' : 'none';
+    };
+    document.getElementById('closeBoard').onclick = () => document.getElementById('whiteboard').style.display = 'none';
+
+    // Desenho no Canvas
+    canvas.onmousedown = (e) => { if(penActive) { isDrawing = true; ctx.beginPath(); ctx.moveTo(e.clientX, e.clientY); } };
+    canvas.onmousemove = (e) => {
+        if (isDrawing && penActive) {
+            ctx.lineTo(e.clientX, e.clientY);
+            ctx.strokeStyle = currentColor;
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+        }
+    };
+    canvas.onmouseup = () => isDrawing = false;
+    document.getElementById('clearBtn').onclick = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Sistema de Gravação TechRecording
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+
+    startBtn.onclick = async () => {
+        try {
+            const stream = await navigator.mediaDevices.getDisplayMedia({ 
+                video: { frameRate: 30 }, 
+                audio: true 
+            });
+            
+            mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/mp4;codecs=vp9' });
+            
+            mediaRecorder.ondataavailable = (e) => { if(e.data.size > 0) recordedChunks.push(e.data); };
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(recordedChunks, { type: 'video/mp4' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `TechRecording_${Date.now()}.mp4`;
+                a.click();
+                recordedChunks = [];
+            };
+
+            mediaRecorder.start();
+            startBtn.style.display = 'none';
+            stopBtn.style.display = 'flex';
+        } catch (err) {
+            console.log("Captura cancelada ou erro: " + err);
+        }
+    };
+
+    stopBtn.onclick = () => {
+        mediaRecorder.stop();
+        stopBtn.style.display = 'none';
+        startBtn.style.display = 'flex';
+    };
+</script>
+
+</body>
+</html>
